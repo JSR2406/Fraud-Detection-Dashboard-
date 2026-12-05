@@ -57,3 +57,7 @@ htmlcov/
 .env.local
 *.db
 *.sqlite3
+
+# Local portfolio environment and retail workbook
+.venv-portfolio04/
+data/*.xlsx
