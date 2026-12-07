@@ -37,3 +37,7 @@ Thumbs.db
 desktop.ini
 .ipynb_checkpoints
 analysis.ipynb
+.venv-portfolio04/
+data/
+*.db
+*.sqlite*

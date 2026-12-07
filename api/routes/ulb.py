@@ -1,0 +1,61 @@
+"""Separate ULB research scoring API; never replaces the IEEE-CIS model."""
+from functools import lru_cache
+from pathlib import Path
+import math
+from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel, Field, ConfigDict, field_validator
+from api.security import require_api_key
+
+router=APIRouter(prefix="/ulb",tags=["ULB research scoring"])
+FEATURES=["time"]+[f"v{i}" for i in range(1,29)]+["amount"]
+ARTIFACT=Path(__file__).resolve().parents[2]/"artifacts"/"ulb"/"model.joblib"
+
+class Transaction(BaseModel):
+    model_config=ConfigDict(extra="forbid")
+    time:float=Field(ge=0)
+    amount:float=Field(ge=0)
+    components:list[float]=Field(min_length=28,max_length=28)
+    @field_validator("components")
+    @classmethod
+    def finite_components(cls,values):
+        if not all(math.isfinite(x) for x in values):
+            raise ValueError("components must be finite")
+        return values
+    @field_validator("time","amount")
+    @classmethod
+    def finite_scalar(cls,value):
+        if not math.isfinite(value):
+            raise ValueError("value must be finite")
+        return value
+
+@lru_cache(maxsize=1)
+def load_ulb():
+    # Only the fixed locally generated artifact is loaded. Never load a user-uploaded pickle.
+    import joblib
+    if not ARTIFACT.is_file():
+        return None
+    bundle=joblib.load(ARTIFACT)
+    if list(bundle["features"])!=FEATURES or not 0<=float(bundle["threshold"])<=1:
+        raise ValueError("ULB artifact schema mismatch")
+    return bundle
+
+@router.post("/score",dependencies=[Depends(require_api_key)])
+def score(body:Transaction):
+    try:
+        bundle=load_ulb()
+    except Exception as exc:
+        raise HTTPException(503,"ULB artifact unavailable or invalid") from exc
+    if bundle is None:
+        raise HTTPException(503,"ULB model unavailable")
+    import pandas as pd
+    frame=pd.DataFrame([[body.time,*body.components,body.amount]],columns=FEATURES)
+    try:
+        risk=float(bundle["model"].predict_proba(frame)[0,1])
+        if not math.isfinite(risk) or not 0<=risk<=1:
+            raise ValueError("invalid model output")
+    except Exception as exc:
+        raise HTTPException(503,"ULB scoring unavailable") from exc
+    threshold=float(bundle["threshold"])
+    return {"score":risk,"threshold":threshold,"flagged_for_review":risk>=threshold,
+            "model":"ulb-lightgbm-chronological","score_calibrated":False,
+            "scope":"Historical anonymized ULB PCA features; research only, not a payment decision"}

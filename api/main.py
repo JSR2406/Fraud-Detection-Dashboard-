@@ -191,6 +191,8 @@ def create_app() -> FastAPI:
     app.include_router(health_router)
     app.include_router(root_info_router)
     app.include_router(predict_router, prefix="/api/v1")
+    from api.routes.ulb import router as ulb_router
+    app.include_router(ulb_router, prefix='/api/v1')
     return app
 
 
