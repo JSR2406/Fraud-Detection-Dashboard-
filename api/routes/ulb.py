@@ -59,3 +59,30 @@ def score(body:Transaction):
     return {"score":risk,"threshold":threshold,"flagged_for_review":risk>=threshold,
             "model":"ulb-lightgbm-chronological","score_calibrated":False,
             "scope":"Historical anonymized ULB PCA features; research only, not a payment decision"}
+
+@lru_cache(maxsize=1)
+def load_calibration():
+    import json, hashlib
+    path=ARTIFACT.with_name("calibration.json")
+    policy=json.loads(path.read_text(encoding="utf-8"))
+    if policy.get("research_gate_passed") is not True or policy["model_sha256"]!=hashlib.sha256(ARTIFACT.read_bytes()).hexdigest():
+        raise ValueError("Calibration policy invalid or model mismatch")
+    a,b,t=(float(policy[k]) for k in ("coefficient","intercept","threshold"))
+    if not all(math.isfinite(x) for x in (a,b,t)) or a<=0 or not 0<t<1:
+        raise ValueError("Invalid calibration parameters")
+    return a,b,t
+
+def apply_calibration(raw,a,b):
+    p=max(1e-7,min(1-1e-7,raw))
+    z=a*math.log(p/(1-p))+b
+    return 1/(1+math.exp(-z)) if z>=0 else math.exp(z)/(1+math.exp(z))
+
+@router.post("/score/calibrated",dependencies=[Depends(require_api_key)])
+def score_calibrated(body:Transaction):
+    raw=score(body)
+    try:
+        a,b,threshold=load_calibration()
+        p=apply_calibration(raw["score"],a,b)
+    except (OSError,ValueError,KeyError,TypeError) as exc:
+        raise HTTPException(503,"Verified calibration policy unavailable") from exc
+    return {"score":p,"raw_score":raw["score"],"threshold":threshold,"flagged_for_review":p>=threshold,"score_calibrated":True,"model":raw["model"],"scope":"Historical ULB research; not a payment decision"}
