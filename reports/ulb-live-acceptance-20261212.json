@@ -1,0 +1,13 @@
+{
+  "state": "healthy",
+  "port": 8021,
+  "scope": "16 real historical ULB records from previously inspected chronological holdout, balanced smoke subset; not a representative performance benchmark",
+  "http_success": 16,
+  "tp": 6,
+  "tn": 8,
+  "fp": 0,
+  "fn": 2,
+  "warm_median_ms": 18.53720000053727,
+  "auth_and_schema_checks": true,
+  "production_approved": false
+}
