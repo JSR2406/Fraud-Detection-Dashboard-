@@ -132,6 +132,8 @@ def test_train_persist_reload_predict_end_to_end(tmp_path: Path) -> None:
     metrics_file = tmp_path / "metrics.json"
     report = json.loads(metrics_file.read_text(encoding="utf-8"))
     assert report["candidate"] == output["best_name"]
+    assert report["training_data_mode"] == "demo"
+    assert 0 <= report["baseline"]["test_brier_constant_train_prevalence"] <= 1
     assert report["selection_metric"] == "validation average_precision"
     assert "test" in report["models"][output["best_name"]]
 
@@ -141,7 +143,7 @@ def test_train_persist_reload_predict_end_to_end(tmp_path: Path) -> None:
                                    "card4": "never-seen-issuer", "DeviceType": "tablet"}])[0]
     assert response["transaction_id"] == "e2e-001"
     assert 0.0 <= response["fraud_probability"] <= 1.0
-    assert response["decision"] in {"APPROVE", "REVIEW"}
+    assert response["decision"] in {"BELOW_THRESHOLD", "REVIEW"}
     assert response["model_version"] == "1.0.0"
 
 
@@ -158,3 +160,36 @@ def test_predictor_rejects_bad_schema_and_invalid_amount() -> None:
         predictor.predict([{"transaction_id": "bad", "TransactionAmt": 2, "private_extra": 1}])
     with pytest.raises(ValueError, match="TransactionAmt"):
         predictor.predict([{"transaction_id": "bad", "TransactionAmt": -2}])
+    with pytest.raises(ValueError, match="TransactionAmt"):
+        predictor.predict([{"transaction_id": "bad", "TransactionAmt": float("inf")}])
+
+def test_tied_timestamp_groups_never_cross_holdout_boundaries():
+    frame = pd.DataFrame({"TransactionID": range(30), "TransactionDT": np.repeat(np.arange(6),5),
+                          "isFraud": [0,1,0,1,0]*6})
+    parts = chronological_split(frame, .5, .2)
+    assert parts.train.TransactionDT.max() < parts.validation.TransactionDT.min()
+    assert parts.validation.TransactionDT.max() < parts.test.TransactionDT.min()
+    assert sum(map(len, (parts.train, parts.validation, parts.test))) == 30
+
+@pytest.mark.parametrize("value", [np.nan, np.inf, "unknown"])
+def test_invalid_timestamp_rejected(value):
+    frame = make_demo_data(500)
+    frame["TransactionDT"] = frame["TransactionDT"].astype(object)
+    frame.loc[0, "TransactionDT"] = value
+    with pytest.raises(ValueError, match="finite timestamps"):
+        chronological_split(frame)
+
+def test_session_training_does_not_log_or_promote(tmp_path, monkeypatch):
+    from fraud_ml.models import train as trainer
+    def fail(**kwargs):
+        pytest.fail("Preview must not invoke tracking or registry")
+    monkeypatch.setattr(trainer, "log_training_run", fail)
+    monkeypatch.setattr(trainer, "register_candidate", fail)
+    output = trainer.train_models(make_demo_data(900, seed=23), artifact_dir=tmp_path,
+                                  log_tracking=False, register=False)
+    assert output["tracking"]["backend"] == "disabled"
+    artifact = FraudPredictor.from_trusted_file(output["artifact_path"])
+    assert artifact.training_data_mode == "demo"
+    artifact.require_mode("demo")
+    with pytest.raises(ValueError, match="provenance"):
+        artifact.require_mode("real")

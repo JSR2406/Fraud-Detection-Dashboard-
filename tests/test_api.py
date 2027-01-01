@@ -37,6 +37,10 @@ RESPONSE_KEYS = {
     "risk_level",
     "decision",
     "model_version",
+    "training_data_mode",
+    "score_kind",
+    "advisory_only",
+    "threshold",
 }
 
 
@@ -58,6 +62,7 @@ def artifact(tmp_path: Path) -> Path:
         "threshold": 0.4,
         "feature_columns": list(x.columns),
         "artifact_version": "test-v1",
+        "training_data_mode": "demo",
     }
     path = tmp_path / "candidate.joblib"
     joblib.dump(bundle, path)
@@ -151,7 +156,7 @@ def test_predict_returns_exact_schema(monkeypatch: pytest.MonkeyPatch, artifact:
     assert body["transaction_id"] == "tx-001"
     assert 0.0 <= body["fraud_probability"] <= 1.0
     assert body["risk_level"] in {"LOW", "MEDIUM", "HIGH"}
-    assert body["decision"] in {"APPROVE", "REVIEW"}
+    assert body["decision"] in {"BELOW_THRESHOLD", "REVIEW"}
     assert body["model_version"] == "test-v1"
 
 
@@ -243,3 +248,29 @@ def test_unauthenticated_scoring_never_loads_a_missing_model(
         response = client.post("/api/v1/predict", json=PAYLOAD)
     assert response.status_code == 401
     assert response.json()["error"]["code"] == "UNAUTHORIZED"
+
+def test_demo_artifact_cannot_be_relabelled_real(monkeypatch, artifact):
+    configure(monkeypatch, artifact_path=artifact, data_mode="real")
+    with TestClient(app) as client:
+        assert client.get("/model/info").status_code == 503
+        assert client.get("/health/ready").status_code == 503
+        assert client.post("/api/v1/predict", json=PAYLOAD, headers=AUTH).status_code == 503
+
+def test_legacy_unknown_provenance_is_not_served(monkeypatch, artifact):
+    bundle = joblib.load(artifact)
+    bundle.pop("training_data_mode")
+    joblib.dump(bundle, artifact)
+    configure(monkeypatch, artifact_path=artifact)
+    with TestClient(app) as client:
+        assert client.post("/api/v1/predict", json=PAYLOAD, headers=AUTH).status_code == 503
+
+def test_synthetic_score_is_explicitly_advisory(monkeypatch, artifact):
+    configure(monkeypatch, artifact_path=artifact)
+    with TestClient(app) as client:
+        response = client.post("/api/v1/predict", json=PAYLOAD, headers=AUTH)
+    data = response.json()
+    assert data["training_data_mode"] == "demo"
+    assert data["score_kind"] == "synthetic_example_score"
+    assert data["advisory_only"] is True
+    assert data["threshold"] == 0.4
+    assert data["decision"] == ("REVIEW" if data["fraud_probability"] >= 0.4 else "BELOW_THRESHOLD")

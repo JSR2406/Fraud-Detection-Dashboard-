@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 from typing import Any, Mapping
@@ -117,7 +118,7 @@ def resolve_options(
     )
 
     return {
-        "mode": args.mode or str(data_config.get("mode", settings.data_mode)),
+        "mode": args.mode or os.getenv("FRAUD_DATA_MODE") or str(data_config.get("mode", settings.data_mode)),
         "data_dir": args.data_dir or Path(data_config.get("data_dir", settings.data_dir)),
         "seed": args.seed if args.seed is not None else int(data_config.get("seed", settings.random_seed)),
         "sample_rows": args.sample_rows if args.sample_rows is not None else data_config.get("sample_rows"),

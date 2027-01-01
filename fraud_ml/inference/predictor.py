@@ -18,8 +18,22 @@ class FraudPredictor:
         self.feature_columns = bundle.get("feature_columns")
         self.calibrator = bundle.get("calibrator")
         self.calibration = bundle.get("calibration", {"method": "uncalibrated"})
+        self.training_data_mode = bundle.get("training_data_mode", "unknown")
+        if self.training_data_mode not in {"demo", "real", "unknown"}:
+            raise ValueError("Invalid artifact training provenance.")
+        self.score_kind = (
+            "synthetic_example_score" if self.training_data_mode == "demo" else
+            "calibrated_estimate" if self.training_data_mode == "real" and self.calibrator is not None
+            and self.calibration.get("method") in {"isotonic", "sigmoid"} else
+            "uncalibrated_score"
+        )
         if not 0 < self.threshold < 1:
             raise ValueError("Stored model threshold must be between zero and one.")
+
+    def require_mode(self, expected_mode: str) -> None:
+        """A deployment label must never override the provenance of its artifact."""
+        if self.training_data_mode == "unknown" or self.training_data_mode != expected_mode:
+            raise ValueError("Artifact training provenance is unavailable or does not match the configured data mode.")
 
     @classmethod
     def from_trusted_file(cls, path: str | Path) -> "FraudPredictor":
@@ -40,7 +54,7 @@ class FraudPredictor:
         if "TransactionAmt" not in frame:
             raise ValueError("TransactionAmt is required.")
         amounts = pd.to_numeric(frame["TransactionAmt"], errors="coerce")
-        if amounts.isna().any() or (amounts < 0).any():
+        if not np.isfinite(amounts.to_numpy(dtype=float)).all() or (amounts < 0).any():
             raise ValueError("TransactionAmt must be finite and non-negative.")
         frame["TransactionAmt"] = amounts
         features = engineer_features(frame)
@@ -54,6 +68,7 @@ class FraudPredictor:
             probabilities = np.asarray(self.calibrator.transform(probabilities), dtype=float)
         if not np.isfinite(probabilities).all():
             raise ValueError("Model produced non-finite fraud probabilities.")
-        probabilities = np.clip(probabilities, 0.0, 1.0)
-        return [classify_probability(txid, float(prob), cutoff, self.model_version).__dict__
+        if ((probabilities < 0.0) | (probabilities > 1.0)).any():
+            raise ValueError("Model produced out-of-range scores.")
+        return [classify_probability(txid, float(prob), cutoff, self.model_version, self.training_data_mode, self.score_kind).__dict__
                 for txid, prob in zip(ids, probabilities)]
