@@ -255,7 +255,7 @@ if not recent:
     st.caption("No scoring results yet — visit 🔮 Predict or 📦 Batch Detection to score a transaction.")
 else:
     recent_cols = [
-        "Time", "Transaction", "Fraud Probability", "Risk", "Decision", "Model Version", "Source",
+        "Time", "Transaction", "Model Score", "Risk", "Decision", "Model Version", "Source",
     ]
     recent_df = pd.DataFrame(recent).tail(5)[::-1]
     for col in recent_cols:

@@ -44,7 +44,9 @@ def get_predictor() -> FraudPredictor:
     if _predictor_cache is None:
         artifact = Path(get_settings().artifact_path)
         try:
-            _predictor_cache = FraudPredictor.from_trusted_file(artifact)
+            candidate = FraudPredictor.from_trusted_file(artifact)
+            candidate.require_mode(get_settings().data_mode)
+            _predictor_cache = candidate
         except FileNotFoundError as exc:
             raise HTTPException(
                 status_code=503,
@@ -63,6 +65,10 @@ def get_predictor() -> FraudPredictor:
                     "it is missing or invalid."
                 ),
             ) from exc
+    try:
+        _predictor_cache.require_mode(get_settings().data_mode)
+    except ValueError as exc:
+        raise HTTPException(status_code=503, detail="Artifact training provenance does not match configured data mode; scoring unavailable.") from exc
     return _predictor_cache
 
 

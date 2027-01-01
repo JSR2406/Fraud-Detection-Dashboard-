@@ -5,6 +5,7 @@ compare ROC/PR curves and feature importances, and persist the candidate artifac
 """
 
 import json
+import tempfile
 import sys
 import os
 from pathlib import Path
@@ -234,14 +235,19 @@ if run_btn:
         st.error("Select at least one model in the sidebar.")
         st.stop()
 
-    frame = load_data()
+    if settings.data_mode != "demo":
+        st.error("Public training preview uses synthetic data only. Train trusted datasets with the operator CLI.")
+        st.stop()
+    frame = load_data(mode="demo")
     sample = frame.sample(min(sample_size, len(frame)), random_state=settings.random_seed)
-    artifact_dir = Path(str(settings.artifact_path)).parent
+    # This is a session-only experiment; never overwrite the shared serving artifact.
+    session_artifacts = tempfile.TemporaryDirectory(prefix="fraud-session-preview-")
+    artifact_dir = Path(session_artifacts.name)
     progress = st.progress(0, text="Training platform candidates…")
 
     try:
         with st.spinner("🏋️ Training via fraud_ml.models.train.train_models …"):
-            platform = train_models(sample, seed=settings.random_seed, artifact_dir=str(artifact_dir))
+            platform = train_models(sample, seed=settings.random_seed, artifact_dir=str(artifact_dir), register=False, log_tracking=False)
         progress.progress(70, text="Preparing comparison charts…")
 
         wanted = {name for name, enabled in selected.items() if enabled}
@@ -279,18 +285,19 @@ if run_btn:
         st.session_state["y_test"] = y_test
         st.session_state["platform_report"] = report
         st.session_state["platform_best"] = platform.get("best_name", "")
-        st.session_state["platform_artifact"] = platform.get("artifact_path", "")
+        st.session_state["platform_artifact"] = ""
+        session_artifacts.cleanup()
         st.session_state["platform_thresholds"] = {
             name: float(item["threshold"]) for name, item in shown_results.items()
         }
         st.session_state["platform_tracking"] = platform.get("tracking", {})
         progress.progress(100, text="Done!")
-        st.success("✅ Training complete! Artifact written to the configured path.")
+        st.success("Synthetic preview complete. Shared scoring artifact unchanged.")
         st.balloons()
     except Exception as exc:
         progress.empty()
         st.error(
-            "Training could not be completed: "
+            "Training preview could not be completed: "
             f"{exc}. Check that the dataset has TransactionDT and both classes in every "
             "chronological partition, and that the sample is large enough."
         )
@@ -309,12 +316,9 @@ if "train_results" in st.session_state:
     cfg1, cfg2, cfg3, cfg4 = st.columns(4)
     cfg1.metric("Selection metric", str(report.get("selection_metric", "n/a"))[:28])
     cfg2.metric("Champion", best_platform or "—")
-    cfg3.metric("Decision threshold (app)", f"{settings.decision_threshold:.3f}")
-    cfg4.metric("Persisted artifact", Path(artifact).name if artifact else "—")
-    if artifact and Path(artifact).is_file():
-        st.caption(f"✅ Trusted artifact available at `{artifact}` (loaded by Predict & Batch Detection).")
-    else:
-        st.caption("No persisted artifact found at the configured path; train to create one.")
+    cfg3.metric("Default threshold (not serving cutoff)", f"{settings.decision_threshold:.3f}")
+    cfg4.metric("Serving artifact", "Unchanged")
+    st.caption("This session never overwrites the scoring artifact. Operator CLI provisioning is separate.")
 
     st.markdown("""
     <div class="card card-accent">
@@ -325,7 +329,7 @@ if "train_results" in st.session_state:
         <code>min_precision=0.5</code>, review capacity capped at 5% of validation rows,
         <code>false_positive_cost=50</code>, <code>missed_fraud_cost=500</code>
         (BusinessAssumptions), and isotonic score calibration. The final test partition is
-        scored once after these choices are fixed. Strategy, costs, calibration, the app
+        scored once after these choices are fixed. Strategy, costs, calibration, the default
         decision threshold and split fractions are configurable via
         <code>fraud_ml.config.settings</code> and <code>train_models</code> arguments.
         No monetary savings are claimed — any business figures are assumption-derived estimates.
@@ -364,15 +368,15 @@ if "train_results" in st.session_state:
             f"Platform tracking backend: `{backend}` · run "
             f"`{str(tracking.get('run_id', 'unknown'))[:8]}`. "
             + ("This is an MLflow run." if backend.lower() == "mlflow"
-               else "This is a local JSON fallback, not an MLflow run.")
+               else "Tracking is disabled for the session preview.")
         )
-    mlflow_info = _mlflow_run_info()
+    mlflow_info = None  # public synthetic preview must not connect to a tracking service
     if mlflow_info:
         st.info(f"Latest MLflow run: {mlflow_info}", icon="🧪")
     else:
         st.caption(
             "No queryable MLflow run is available (package not installed or no runs logged). "
-            "The persisted local report above remains authoritative for this dashboard."
+            "The session report remains available for this preview."
         )
 
     # ── Model comparison ──────────────────────────────────────────────────────
@@ -435,15 +439,11 @@ if "train_results" in st.session_state:
                 st.json({k: v for k, v in test.items() if k != "confusion_matrix"})
 
     # ── Best model highlight ──────────────────────────────────────────────────
-    best_name = max(
-        results,
-        key=lambda k: _number(results[k]["metrics"]["roc_auc"]),
-        default="",
-    )
+    best_name = best_platform if best_platform in results else ""
     best_auc = _number(results[best_name]["metrics"]["roc_auc"]) if best_name else 0.0
-    section_title("🏆 Best Model")
+    section_title("🏆 Validation-selected candidate")
     champion_note = (
-        f"Persisted champion: <strong style=\"color:#FAFAFA;\">{best_platform}</strong> "
+        f"Validation-selected candidate: <strong style=\"color:#FAFAFA;\">{best_platform}</strong> "
         "(selected on validation average precision). "
         if best_platform else ""
     )
@@ -455,8 +455,7 @@ if "train_results" in st.session_state:
         <p style="margin:0.25rem 0 0;color:#8B8FA8;">
           Test ROC-AUC: <strong style="color:#FAFAFA;">{best_auc:.4f}</strong> &nbsp;·&nbsp;
           {champion_note}
-          The persisted artifact is used automatically on the <strong>🔮 Predict</strong>
-          and <strong>📦 Batch Detection</strong> pages.
+          Session-only synthetic evaluation; use the operator CLI to provision a trusted scoring artifact.
         </p>
       </div>
     </div>
