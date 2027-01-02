@@ -52,8 +52,12 @@ class PredictionResponse(BaseModel):
     transaction_id: str
     fraud_probability: float
     risk_level: Literal["LOW", "MEDIUM", "HIGH"]
-    decision: Literal["APPROVE", "REVIEW"]
+    decision: Literal["BELOW_THRESHOLD", "REVIEW"]
     model_version: str
+    training_data_mode: Literal["demo", "real", "unknown"]
+    score_kind: str
+    threshold: float
+    advisory_only: Literal[True]
 
 
 class BatchEnvelope(BaseModel):
@@ -89,7 +93,7 @@ def _build_model_info(predictor: FraudPredictor, settings: Settings) -> ModelInf
             else len(NUMERIC) + len(CATEGORICAL)
         ),
         artifact=Path(settings.artifact_path).name,
-        data_mode=settings.data_mode,
+        data_mode=predictor.training_data_mode,
     )
 
 

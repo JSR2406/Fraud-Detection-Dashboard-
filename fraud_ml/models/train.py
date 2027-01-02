@@ -38,6 +38,7 @@ def train_models(
     tune_lightgbm_trials: int = 0,
     calibration_method: str = "isotonic",
     register: bool = True,
+    log_tracking: bool = True,
     experiment_name: str = "fraud-platform",
     tuning_study_name: str = "fraud-lightgbm",
     tuning_study_storage: str | None = None,
@@ -51,6 +52,9 @@ def train_models(
     assumptions = assumptions or BusinessAssumptions()
     assumptions.validate()
     parts = chronological_split(df)
+    data_mode = df.attrs.get("training_data_mode", "unknown")
+    if data_mode not in {"real", "demo", "unknown"}:
+        raise ValueError("Invalid training data provenance.")
 
     x_train = engineer_features(parts.train.drop(columns=["isFraud"], errors="ignore"))
     x_val = engineer_features(parts.validation.drop(columns=["isFraud"], errors="ignore"))
@@ -189,6 +193,7 @@ def train_models(
         "dtypes": {str(column): str(dtype) for column, dtype in x_train.dtypes.items()},
     }
     bundle = {
+        "training_data_mode": data_mode,
         "pipeline": best["pipeline"],
         "calibrator": best["calibrator"],
         "calibration": best["calibration"],
@@ -233,11 +238,18 @@ def train_models(
         for name, item in results.items()
     }
     report_payload = {
+        "training_data_mode": data_mode,
         "selection_metric": "validation average_precision",
         "candidate": champion,
         "dataset_fingerprint": fingerprint,
         "code_revision": revision,
         "final_test_used_once": True,
+        "evaluation_note": "Candidate comparison is descriptive; do not select on test metrics. Validation calibration/selection shares a partition.",
+        "baseline": {
+            "train_prevalence": float(y_train.mean()),
+            "test_prevalence_no_skill_ap": float(y_test.mean()),
+            "test_brier_constant_train_prevalence": float(np.mean((y_test.to_numpy() - y_train.mean()) ** 2)),
+        },
         "models": report,
     }
     metrics_path = output / "metrics.json"
@@ -245,42 +257,47 @@ def train_models(
 
     gate = evaluation_gates(best["validation"])
     tuning_artifact = output / "tuning_study.json"
-    tracking = log_training_run(
-        experiment=experiment_name,
-        run_name=f"{champion}-{fingerprint[:8]}",
-        parameters={
-            **bundle["training_config"],
-            **(
-                {
-                    "optuna_best_score": tuning_result.best_score,
-                    "optuna_best_params": tuning_result.best_params,
-                }
-                if tuning_result is not None
-                else {}
-            ),
-        },
-        metrics={
-            "validation_average_precision": best["validation"]["average_precision"],
-            "validation_roc_auc": best["validation"]["roc_auc"] or 0.0,
-            "validation_brier_score": best["validation"]["brier_score"],
-            "test_average_precision": best["test"]["average_precision"],
-            "test_roc_auc": best["test"]["roc_auc"] or 0.0,
-        },
-        tags={
-            "dataset_fingerprint": fingerprint,
-            "code_revision": revision,
-            "model_name": champion,
-            "threshold_strategy": threshold_strategy,
-            "calibration_method": calibration_method,
-            "tuning_backend": bundle["training_config"]["tuning_backend"],
-        },
-        artifact_paths=[artifact_path, metrics_path, tuning_artifact],
-        output_dir=output / "ml_tracking",
-        model=best["pipeline"],
-        tracking_uri=mlflow_tracking_uri,
-    )
+    if not log_tracking:
+        from fraud_ml.mlops.tracking import TrackingResult
+        tracking = TrackingResult("disabled", "none", "", {"reason": "session-only synthetic preview"})
+    else:
+        tracking = log_training_run(
+            experiment=experiment_name,
+            run_name=f"{champion}-{fingerprint[:8]}",
+            parameters={
+                **bundle["training_config"],
+                **(
+                    {
+                        "optuna_best_score": tuning_result.best_score,
+                        "optuna_best_params": tuning_result.best_params,
+                    }
+                    if tuning_result is not None
+                    else {}
+                ),
+            },
+            metrics={
+                "validation_average_precision": best["validation"]["average_precision"],
+                "validation_roc_auc": best["validation"]["roc_auc"] or 0.0,
+                "validation_brier_score": best["validation"]["brier_score"],
+                "test_average_precision": best["test"]["average_precision"],
+                "test_roc_auc": best["test"]["roc_auc"] or 0.0,
+            },
+            tags={
+                "training_data_mode": data_mode,
+                "dataset_fingerprint": fingerprint,
+                "code_revision": revision,
+                "model_name": champion,
+                "threshold_strategy": threshold_strategy,
+                "calibration_method": calibration_method,
+                "tuning_backend": bundle["training_config"]["tuning_backend"],
+            },
+            artifact_paths=[artifact_path, metrics_path, tuning_artifact],
+            output_dir=output / "ml_tracking",
+            model=best["pipeline"],
+            tracking_uri=mlflow_tracking_uri,
+        )
 
-    if register:
+    if register and log_tracking:
         register_candidate(
             artifact_path,
             model_name=champion,

@@ -307,7 +307,7 @@ section_title("🔮 Prediction Activity")
 
 history = st.session_state.get("pred_history", [])
 if not history:
-    st.info("No predictions have been made yet. Go to **🔮 Predict** to test live transactions.", icon="🔮")
+    st.info("No predictions have been made yet. Go to **🔮 Predict** to test fictional examples.", icon="🔮")
 else:
     hist_df = pd.DataFrame(history)
     if "Verdict" not in hist_df.columns:
@@ -332,7 +332,7 @@ else:
     pk1, pk2, pk3, pk4 = st.columns(4)
     pk1.metric("🔢 Total Predictions", total_preds)
     pk2.metric("🚩 Sent to Review",   fraud_preds, f"{fraud_preds/total_preds*100:.1f}%")
-    pk3.metric("✅ Approved",          safe_preds,  f"{safe_preds/total_preds*100:.1f}%")
+    pk3.metric("Below threshold",          safe_preds,  f"{safe_preds/total_preds*100:.1f}%")
     pk4.metric("📊 Avg Fraud Score",   f"{avg_score:.1f}%")
 
     st.markdown("<br>", unsafe_allow_html=True)
@@ -448,7 +448,7 @@ if history:
     else:
         flagged_n = 0
     pred_txt = (f"Total predictions: {len(hist_df2)}  |  Sent to review: {flagged_n}  |  "
-                f"Approved: {len(hist_df2)-flagged_n}")
+                f"Below threshold: {len(hist_df2)-flagged_n}")
 else:
     pred_txt = "No predictions made yet."
 

@@ -117,8 +117,8 @@ calendar timestamp — derived hour/day features carry no calendar meaning.
 | `FRAUD_MLFLOW_TRACKING_URI` | `sqlite:///mlflow.db` | MLflow 3 database-backed tracking store (file stores are unsupported) |
 
 `configs/training.yaml` and `configs/api.yaml` document YAML-side defaults.
-Precedence differs slightly by CLI: `train.py` uses CLI flags > YAML > `FRAUD_*`
-settings; `serve.py` uses CLI > `FRAUD_API_*` env > YAML; `monitor.py` uses CLI >
+Precedence differs slightly by CLI: `train.py` uses CLI flags > explicit FRAUD_DATA_MODE > YAML (other options: CLI > YAML > `FRAUD_*`
+settings); `serve.py` uses CLI > `FRAUD_API_*` env > YAML; `monitor.py` uses CLI >
 YAML thresholds/paths > `FRAUD_*` settings for data selection.
 
 A local `.env` file is supported (`cp .env.example .env`); it is gitignored.
@@ -138,12 +138,11 @@ OpenAPI docs: `http://localhost:8000/docs`.
 | POST | `/api/v1/predict` | `X-API-Key` | Score one transaction |
 | POST | `/api/v1/predict/batch` | `X-API-Key` | Score a bounded list (or `{"transactions": [...]}`) |
 
-Unknown request fields are rejected, `TransactionAmt` must be finite and
-non-negative, and the response is a typed `Prediction` (probability, risk band,
-`APPROVE`/`REVIEW`, model version). Artifacts produced by `scripts/train.py`
-include validation-fitted score calibration (isotonic by default), but these
-probabilities remain estimates — not measured loss probabilities. Check the
-artifact's `calibration` report before interpreting scores.
+Unknown fields and non-finite or negative amounts are rejected. Responses include the actual artifact's `training_data_mode`, `score_kind`, `threshold` and `advisory_only: true`. The legacy `fraud_probability` value is a model score, not proof of fraud or authorization. `BELOW_THRESHOLD` never means approved. Synthetic scores are educational examples only; the service fails closed if artifact provenance is missing or different from the configured data mode. Regenerate old artifacts from a trusted dataset rather than relabel them.
+
+The trainer preserves strict timestamp-group boundaries and records holdout no-skill prevalence and training-prevalence Brier baselines. Calibration and threshold/model selection share the validation partition; their validation metrics are not independent calibration evidence. Test reports describe fixed candidates, not an invitation to select on test performance. No real-world reliability, loss or diagnostic claim follows from the synthetic evaluation. Real deployment needs new prospective validation, calibration and drift monitoring, authorization and privacy review.
+
+The public Streamlit training preview is synthetic/session-only, with no shared candidate overwrites, registry changes or remote tracking. Provision scoring artifacts using the operator CLI. Predict/Batch require matching provenance; an unavailable remote scoring API is not silently replaced by a different local model. No real financial records, credentials, or personally identifying data should be entered into the review demo.
 
 ---
 
@@ -241,3 +240,8 @@ pretend to be the real backend.
 
 See `docs/ENGINEERING_AUDIT.md` for the original remediation rationale and
 `docs/IMPLEMENTATION_REPORT.md` for phase-by-phase status.
+
+
+## Current roadmap checkpoint
+
+See [January 2027 ML roadmap](docs/ML_ROADMAP_2027.md) for the actual synthetic classification and anomaly experiments, RFM/segmentation coverage, reproducibility commands and unresolved production gates. This does not assert real-world fraud efficacy.

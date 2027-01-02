@@ -41,9 +41,11 @@ CATEGORICAL_RAW = [column for column in CATEGORICAL if column in RAW_COLUMNS]
 def load_predictor(path: str) -> tuple[FraudPredictor | None, str | None]:
     artifact = Path(path)
     if not artifact.is_file():
-        return None, "No persisted model artifact found. Train on the 🤖 Model Training page."
+        return None, "No persisted model artifact found. Provision one using the operator training CLI."
     try:
-        return FraudPredictor.from_trusted_file(artifact), None
+        predictor = FraudPredictor.from_trusted_file(artifact)
+        predictor.require_mode(settings.data_mode)
+        return predictor, None
     except Exception as exc:
         return None, f"Could not load the trusted artifact: {type(exc).__name__}."
 
@@ -69,7 +71,8 @@ else:
         unsafe_allow_html=True,
     )
 
-section_title("📄 Upload Transactions")
+section_title("📄 Upload synthetic/de-identified examples")
+st.warning("Use fictional or properly de-identified examples only; do not upload account credentials, raw card numbers, personal identifiers or real transactions.")
 st.caption(
     "Allowed columns: `transaction_id` plus the raw feature fields "
     "(`TransactionAmt`, `TransactionDT`, `ProductCD`, card/C/V fields, `P_emaildomain`, `DeviceType`)."
@@ -85,8 +88,6 @@ if upload is not None:
         st.stop()
 
     st.success(f"Loaded {len(uploaded):,} rows × {uploaded.shape[1]} columns.")
-    section_title("👀 Preview")
-    st.dataframe(uploaded.head(10), use_container_width=True)
 
     section_title("✅ Schema Validation")
     unknown = sorted(set(uploaded.columns) - set(ALLOWED_COLUMNS))
@@ -95,6 +96,9 @@ if upload is not None:
             f"Unexpected column(s): {unknown}. Allowed columns are: {', '.join(ALLOWED_COLUMNS)}. "
             "Remove or rename them before scoring."
         )
+        st.stop()
+    if uploaded.empty:
+        st.error("CSV contains no transactions.")
         st.stop()
     if "TransactionAmt" not in uploaded.columns:
         st.error("`TransactionAmt` is required by the predictor.")
@@ -121,7 +125,7 @@ if upload is not None:
 
     if score_btn:
         if predictor is None:
-            st.error("No trusted predictor is available; train a model first.")
+            st.error("No trusted predictor is available; provision a trusted artifact using the operator CLI.")
             st.stop()
 
         batch = uploaded.head(int(limit)).copy()
@@ -146,21 +150,22 @@ if upload is not None:
             st.stop()
 
         results_df = pd.DataFrame(results)
+        st.caption(f"Artifact provenance: {predictor.training_data_mode}; {predictor.score_kind}. Advisory only; no actual transactions are approved.")
         display_df = results_df.rename(columns={
             "transaction_id": "Transaction",
-            "fraud_probability": "Fraud Probability",
+            "fraud_probability": "Model Score",
             "risk_level": "Risk",
             "decision": "Decision",
             "model_version": "Model Version",
         })
-        display_df["Fraud Probability"] = (display_df["Fraud Probability"] * 100).round(2)
-        display_df = display_df.rename(columns={"Fraud Probability": "Fraud Probability (%)"})
+        display_df["Model Score"] = (display_df["Model Score"] * 100).round(2)
+        display_df = display_df.rename(columns={"Model Score": "Model Score (%)"})
 
         section_title("📊 Batch Results")
         c1, c2, c3, c4 = st.columns(4)
         c1.metric("Rows scored", len(display_df))
         c2.metric("REVIEW", int((display_df["Decision"] == "REVIEW").sum()))
-        c3.metric("APPROVE", int((display_df["Decision"] == "APPROVE").sum()))
+        c3.metric("Below threshold", int((display_df["Decision"] == "BELOW_THRESHOLD").sum()))
         c4.metric("High risk", int((display_df["Risk"] == "HIGH").sum()))
         st.dataframe(display_df, use_container_width=True, hide_index=True)
 
@@ -180,13 +185,14 @@ if upload is not None:
         for result in results[:5]:
             st.session_state.setdefault("recent_predictions", []).append({
                 "Time": now,
-                "Transaction": f"…{str(result['transaction_id'])[-6:]}",
-                "Fraud Probability": f"{float(result['fraud_probability']) * 100:.1f}%",
+                "Transaction": "session example",
+                "Model Score": f"{float(result['fraud_probability']) * 100:.1f}%",
                 "Risk": result["risk_level"],
                 "Decision": result["decision"],
                 "Model Version": result["model_version"],
                 "Source": "batch",
             })
+        st.session_state["recent_predictions"] = st.session_state["recent_predictions"][-100:]
         st.caption("Scoring metadata from up to five rows was added to the Home page's recent panel.")
 
 else:

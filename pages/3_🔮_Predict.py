@@ -12,6 +12,7 @@ from typing import Any
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
+import math
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
@@ -42,9 +43,11 @@ def load_predictor(path: str) -> tuple[FraudPredictor | None, str | None]:
     """Load a trusted operator-provided artifact, never an arbitrary upload."""
     artifact = Path(path)
     if not artifact.is_file():
-        return None, "No persisted model artifact found. Train on the 🤖 Model Training page."
+        return None, "No persisted model artifact found. Provision one using the operator training CLI."
     try:
-        return FraudPredictor.from_trusted_file(artifact), None
+        predictor = FraudPredictor.from_trusted_file(artifact)
+        predictor.require_mode(settings.data_mode)
+        return predictor, None
     except Exception as exc:
         return None, f"Could not load the trusted artifact: {type(exc).__name__}."
 
@@ -97,9 +100,20 @@ def _score_via_api(row: dict, api_url: str) -> dict | None:
                 predictions = [predictions]
             if isinstance(predictions, list) and predictions and isinstance(predictions[0], dict):
                 first = dict(predictions[0])
-                required = {"fraud_probability", "risk_level", "decision", "model_version"}
-                if required.issubset(first):
-                    first.setdefault("transaction_id", row["transaction_id"])
+                required = {"fraud_probability", "risk_level", "decision", "model_version", "training_data_mode", "score_kind", "threshold", "advisory_only"}
+                if required.issubset(first) and first["training_data_mode"] == settings.data_mode and first["advisory_only"] is True:
+                    if first.get("transaction_id") != row["transaction_id"]:
+                        continue
+                    try:
+                        score, cutoff = float(first["fraud_probability"]), float(first["threshold"])
+                    except (TypeError, ValueError):
+                        continue
+                    if not math.isfinite(score) or not 0 <= score <= 1 or not 0 < cutoff < 1:
+                        continue
+                    if first["risk_level"] not in {"LOW", "MEDIUM", "HIGH"}:
+                        continue
+                    if first["decision"] != ("REVIEW" if score >= cutoff else "BELOW_THRESHOLD"):
+                        continue
                     return first
     return None
 
@@ -174,27 +188,28 @@ def _record_prediction(result: dict, source: str, amount: float) -> None:
     """Store only non-sensitive scoring metadata in session state."""
     now = pd.Timestamp.now().strftime("%H:%M:%S")
     probability = float(result.get("fraud_probability", 0.0))
-    decision = str(result.get("decision", "APPROVE"))
+    decision = str(result.get("decision", "BELOW_THRESHOLD"))
     risk = str(result.get("risk_level", "LOW"))
     version = str(result.get("model_version", "unknown"))
-    short_id = f"…{str(result.get('transaction_id', ''))[-6:]}"
+    short_id = "session example"
 
     recent = {
         "Time": now,
         "Transaction": short_id,
-        "Fraud Probability": f"{probability * 100:.1f}%",
+        "Model Score": f"{probability * 100:.1f}%",
         "Risk": risk,
         "Decision": decision,
         "Model Version": version,
         "Source": source,
     }
     st.session_state.setdefault("recent_predictions", []).append(recent)
+    st.session_state["recent_predictions"] = st.session_state["recent_predictions"][-100:]
 
     # Legacy shape retained so the 📋 Summary page keeps working.
     legacy = {
         "Timestamp": now,
-        "Amount": f"${amount:,.2f}",
-        "Verdict": "🚨 REVIEW" if decision == "REVIEW" else "✅ APPROVE",
+        "Amount": "Not retained",
+        "Verdict": "🚨 REVIEW" if decision == "REVIEW" else "Below threshold",
         "Fraud Score": f"{probability * 100:.1f}%",
         "Risk": risk,
         "Decision": decision,
@@ -202,14 +217,15 @@ def _record_prediction(result: dict, source: str, amount: float) -> None:
         "Transaction": short_id,
     }
     st.session_state.setdefault("pred_history", []).insert(0, legacy)
+    st.session_state["pred_history"] = st.session_state["pred_history"][:100]
 
 
 # ── Header ────────────────────────────────────────────────────────────────────
 st.markdown("""
 <div class="hero">
-  <h1>🔮 Live Transaction Predictor</h1>
-  <p>Enter transaction details to get an instant <strong style="color:#FF4B6E;">fraud probability</strong>,
-     risk level, decision, and model version from the persisted production pipeline.</p>
+  <h1>🔮 Advisory Transaction Scoring</h1>
+  <p>Enter transaction details to get an instant <strong style="color:#FF4B6E;">model score</strong>,
+     risk level, decision, and model version from the trusted model artifact (no transaction authorization).</p>
 </div>
 """, unsafe_allow_html=True)
 
@@ -225,6 +241,7 @@ if predictor is not None:
     col_info1.metric("🏆 Active Model", predictor.model_name)
     col_info2.metric("🎚️ Model Threshold", f"{predictor.threshold:.3f}")
     col_info3.metric("🧬 Model Version", predictor.model_version)
+    st.caption(f"Artifact provenance: {predictor.training_data_mode}; {predictor.score_kind}. No real approvals or fraud determinations.")
     st.markdown("<br>", unsafe_allow_html=True)
 
 # ── Sidebar: presets, API option, history ────────────────────────────────────
@@ -241,7 +258,7 @@ with st.sidebar:
     st.markdown("### 🌐 Scoring Source")
     if api_url:
         use_api = st.checkbox("Use FastAPI endpoint (FRAUD_API_URL)", value=False)
-        st.caption(api_url)
+        st.caption("Operator-configured endpoint")
     else:
         use_api = False
         st.caption("FRAUD_API_URL is unset — scoring locally with the trusted artifact.")
@@ -269,8 +286,8 @@ section_title("📝 Transaction Details")
 with st.form("predict_form"):
     col1, col2, col3 = st.columns(3)
     with col1:
-        st.markdown("**🆔 Transaction Info**")
-        tx_id = st.text_input("Transaction ID", value=f"TX-{int(time.time())}")
+        st.markdown("**🆔 Synthetic transaction example**")
+        tx_id = f"EXAMPLE-{int(time.time())}"
         TransactionAmt = st.number_input("Amount ($)", min_value=0.01,
                                          value=float(p.get("amt", 120.00)), step=0.01)
         ProductCD = st.selectbox("Product Code", ["W", "H", "C", "S", "R"],
@@ -329,12 +346,12 @@ if submitted:
         result = _score_via_api(row, api_url)
         source = "api"
         if result is None:
-            st.caption("FastAPI endpoint was unavailable; fell back to the local trusted predictor.")
-            source = "local (API fallback)"
+            st.error("Configured scoring API is unavailable or returned an incompatible result. No score was generated.")
+            st.stop()
 
     if result is None:
         if predictor is None:
-            st.error("No local predictor is available. Train a model on the 🤖 Model Training page "
+            st.error("No local predictor is available. Provision a trusted artifact with the operator training CLI "
                      "or configure a reachable FRAUD_API_URL.")
             st.stop()
         try:
@@ -349,8 +366,11 @@ if submitted:
     except (KeyError, TypeError, ValueError):
         st.error("The scoring response did not contain a valid fraud probability.")
         st.stop()
+    if not math.isfinite(score) or not 0 <= score <= 100:
+        st.error("Invalid model score; no result displayed.")
+        st.stop()
     risk = str(result.get("risk_level", "LOW")).upper()
-    decision = str(result.get("decision", "APPROVE")).upper()
+    decision = str(result.get("decision", "BELOW_THRESHOLD")).upper()
     version = str(result.get("model_version", "unknown"))
     risk_color = {"HIGH": "#FF4B6E", "MEDIUM": "#FFC107"}.get(risk, "#00D4AA")
     risk_label = {"HIGH": "🚨 HIGH RISK", "MEDIUM": "⚠️ MEDIUM RISK"}.get(risk, "✅ LOW RISK")
@@ -362,13 +382,13 @@ if submitted:
     res_col1, res_col2, res_col3 = st.columns([1, 1.5, 1.5])
     with res_col1:
         box_class = "fraud-box" if flagged else "safe-box"
-        label_txt = "🚨 REVIEW" if flagged else "✅ APPROVE"
+        label_txt = "🚨 REVIEW" if flagged else "Below threshold"
         label_col = "#FF4B6E" if flagged else "#6C63FF"
         st.markdown(f"""
         <div class="{box_class}">
           <p class="prob-label" style="color:{label_col};">{label_txt}</p>
           <p style="color:{label_col};font-size:2.2rem;font-weight:800;margin:0.25rem 0;">{score:.1f}%</p>
-          <p style="color:#8B8FA8;margin:0;">Fraud Probability</p>
+          <p style="color:#8B8FA8;margin:0;">Model score (not a finding)</p>
           <div style="margin-top:0.75rem;">
             <span class="badge" style="background:rgba(0,0,0,0.3);border-color:{risk_color};color:{risk_color};">
               {risk_label}
@@ -388,12 +408,12 @@ if submitted:
                 "bar": {"color": risk_color},
                 "bgcolor": "#1A1D27",
                 "steps": [
-                    {"range": [0, 40], "color": "rgba(0,212,170,0.15)"},
-                    {"range": [40, 70], "color": "rgba(255,193,7,0.15)"},
+                    {"range": [0, 30], "color": "rgba(0,212,170,0.15)"},
+                    {"range": [30, 70], "color": "rgba(255,193,7,0.15)"},
                     {"range": [70, 100], "color": "rgba(255,75,110,0.15)"},
                 ],
                 "threshold": {"line": {"color": "#FF4B6E", "width": 3},
-                              "value": settings.decision_threshold * 100},
+                              "value": float(result["threshold"]) * 100},
             },
         ))
         gauge.update_layout(
@@ -407,18 +427,21 @@ if submitted:
         <div class="card card-accent">
           <h4 style="color:#00D4AA;margin-top:0;">🧾 Scoring Metadata</h4>
         """, unsafe_allow_html=True)
-        st.markdown(f"- **Probability:** {score:.2f}%")
+        st.markdown(f"- **Model score:** {score:.2f}%")
         st.markdown(f"- **Risk level:** {risk}")
         st.markdown(f"- **Decision:** {decision}")
         st.markdown(f"- **Model version:** `{version}`")
         st.markdown(f"- **Scored by:** {source}")
         st.markdown("</div>", unsafe_allow_html=True)
 
-    _render_explanation(predictor, row, result)
+    st.caption(f"Training source: {result['training_data_mode']} · {result['score_kind']}; advisory only.")
+    if source == "local":
+        _render_explanation(predictor, row, result)
+    else:
+        st.caption("Explanation unavailable for remote models; no local model substitution.")
 
     with st.expander("🔎 Input Schema (field names only — values are not logged)"):
         st.json({
-            "transaction_id": clean_id,
             "strict_schema_validated": True,
             "fields_submitted": [column for column in RAW_COLUMNS if row[column] is not None],
         })
