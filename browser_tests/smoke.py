@@ -12,7 +12,7 @@ try:
         except Exception:time.sleep(.5)
     else: raise RuntimeError("Workbench unavailable")
     with sync_playwright() as pw:
-        browser=pw.chromium.launch(args=["--no-sandbox"])
+        browser=pw.chromium.launch(executable_path=os.getenv("BROWSER_EXECUTABLE") or None,args=["--no-sandbox"])
         for width,height,motion in [(1440,1000,"no-preference"),(390,844,"reduce")]:
             ctx=browser.new_context(viewport={"width":width,"height":height},reduced_motion=motion)
             page=ctx.new_page()
