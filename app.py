@@ -12,7 +12,7 @@ from src.data_loader import load_data, get_class_distribution, dataset_source_la
 from src.visualizations import class_distribution_pie, transaction_amount_hist, hourly_fraud_rate, correlation_heatmap
 from src.styles import inject_global_css, render_brand, section_title, footer
 
-st.set_page_config(page_title="FraudShield | Risk intelligence workbench", page_icon="assets/fraudshield.svg", layout="wide", initial_sidebar_state="expanded")
+st.set_page_config(page_title="FraudShield | Risk intelligence workbench", page_icon="assets/fraudshield.svg", layout="wide", initial_sidebar_state="auto")
 inject_global_css()
 
 SOURCE_LABEL = dataset_source_label()
