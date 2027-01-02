@@ -240,3 +240,8 @@ pretend to be the real backend.
 
 See `docs/ENGINEERING_AUDIT.md` for the original remediation rationale and
 `docs/IMPLEMENTATION_REPORT.md` for phase-by-phase status.
+
+
+## Current roadmap checkpoint
+
+See [January 2027 ML roadmap](docs/ML_ROADMAP_2027.md) for the actual synthetic classification and anomaly experiments, RFM/segmentation coverage, reproducibility commands and unresolved production gates. This does not assert real-world fraud efficacy.
