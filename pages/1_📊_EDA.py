@@ -107,7 +107,7 @@ with tab1:
     with col_b:
         section_title("Violin Plot — Amount by Class")
         fig_violin = go.Figure()
-        for cls, color, name in [(0, "#6C63FF", "Legitimate"), (1, "#FF4B6E", "Fraud")]:
+        for cls, color, name in [(0, "#87ACC3", "Legitimate"), (1, "#E88F86", "Fraud")]:
             sub = df[df["isFraud"] == cls]["TransactionAmt"].clip(upper=2000)
             fig_violin.add_trace(go.Violin(
                 y=sub, name=name, fillcolor=color,
@@ -115,8 +115,8 @@ with tab1:
                 meanline_visible=True, points=False,
             ))
         fig_violin.update_layout(
-            paper_bgcolor="#0E1117", plot_bgcolor="#1A1D27",
-            font=dict(color="#FAFAFA"), height=320,
+            paper_bgcolor="#101C24", plot_bgcolor="#192932",
+            font=dict(color="#F2F6F6"), height=320,
             margin=dict(l=40, r=30, t=30, b=30),
             title="Amount Distribution (capped at $2000)",
         )
@@ -128,12 +128,12 @@ with tab1:
         fig_box = px.box(
             df.assign(Class=df["isFraud"].map({0:"Legitimate",1:"Fraud"})),
             x="ProductCD", y="TransactionAmt", color="Class",
-            color_discrete_map={"Legitimate":"#6C63FF","Fraud":"#FF4B6E"},
+            color_discrete_map={"Legitimate":"#87ACC3","Fraud":"#E88F86"},
             log_y=True, title="Transaction Amount by Product Code (log scale)",
         )
         fig_box.update_layout(
-            paper_bgcolor="#0E1117", plot_bgcolor="#1A1D27",
-            font=dict(color="#FAFAFA"), margin=dict(l=40,r=30,t=50,b=40),
+            paper_bgcolor="#101C24", plot_bgcolor="#192932",
+            font=dict(color="#F2F6F6"), margin=dict(l=40,r=30,t=50,b=40),
         )
         st.plotly_chart(fig_box, use_container_width=True)
 
@@ -157,12 +157,12 @@ with tab2:
             grp["day"] = grp["day"].map(lambda x: day_names[int(x)])
             fig_day = px.bar(grp, x="day", y="isFraud",
                              color="isFraud",
-                             color_continuous_scale=["#6C63FF","#FF4B6E"],
+                             color_continuous_scale=["#87ACC3","#E88F86"],
                              labels={"isFraud":"Fraud Rate"},
                              title="Daily Fraud Rate (0=Mon)")
             fig_day.update_layout(
-                paper_bgcolor="#0E1117", plot_bgcolor="#1A1D27",
-                font=dict(color="#FAFAFA"), margin=dict(l=40,r=30,t=50,b=40),
+                paper_bgcolor="#101C24", plot_bgcolor="#192932",
+                font=dict(color="#F2F6F6"), margin=dict(l=40,r=30,t=50,b=40),
             )
             st.plotly_chart(fig_day, use_container_width=True)
 
@@ -174,15 +174,15 @@ with tab2:
         fig_heat = go.Figure(go.Heatmap(
             z=heat_df.values, x=heat_df.columns, y=heat_df.index,
             colorscale=[
-                [0,   "rgba(108,99,255,0.1)"],
+                [0,   "rgba(135,172,195,0.1)"],
                 [0.5, "rgba(255,193,7,0.5)"],
-                [1,   "#FF4B6E"],
+                [1,   "#E88F86"],
             ],
             hovertemplate="Day: %{y}<br>Hour: %{x}:00<br>Fraud Rate: %{z:.2%}<extra></extra>",
         ))
         fig_heat.update_layout(
-            paper_bgcolor="#0E1117", plot_bgcolor="#1A1D27",
-            font=dict(color="#FAFAFA"),
+            paper_bgcolor="#101C24", plot_bgcolor="#192932",
+            font=dict(color="#F2F6F6"),
             xaxis_title="Hour of Day", yaxis_title="Day of Week",
             margin=dict(l=60,r=30,t=30,b=40),
         )
@@ -208,12 +208,12 @@ with tab3:
 
     fig_cat = px.bar(grp, x=chosen, y="Fraud Rate",
                      color="Fraud Rate",
-                     color_continuous_scale=["#6C63FF","#FF4B6E"],
+                     color_continuous_scale=["#87ACC3","#E88F86"],
                      title=f"Fraud Rate by {chosen}",
                      hover_data=["Count"])
     fig_cat.update_layout(
-        paper_bgcolor="#0E1117", plot_bgcolor="#1A1D27",
-        font=dict(color="#FAFAFA"), margin=dict(l=40,r=30,t=50,b=40),
+        paper_bgcolor="#101C24", plot_bgcolor="#192932",
+        font=dict(color="#F2F6F6"), margin=dict(l=40,r=30,t=50,b=40),
     )
     st.plotly_chart(fig_cat, use_container_width=True)
 
@@ -222,12 +222,12 @@ with tab3:
     grp2 = df.groupby([chosen,"isFraud"]).size().reset_index(name="Count")
     grp2["Class"] = grp2["isFraud"].map({0:"Legitimate",1:"Fraud"})
     fig_stack = px.bar(grp2, x=chosen, y="Count", color="Class",
-                       color_discrete_map={"Legitimate":"#6C63FF","Fraud":"#FF4B6E"},
+                       color_discrete_map={"Legitimate":"#87ACC3","Fraud":"#E88F86"},
                        barmode="stack",
                        title=f"Transaction Counts by {chosen}")
     fig_stack.update_layout(
-        paper_bgcolor="#0E1117", plot_bgcolor="#1A1D27",
-        font=dict(color="#FAFAFA"), margin=dict(l=40,r=30,t=50,b=40),
+        paper_bgcolor="#101C24", plot_bgcolor="#192932",
+        font=dict(color="#F2F6F6"), margin=dict(l=40,r=30,t=50,b=40),
     )
     st.plotly_chart(fig_stack, use_container_width=True)
 
@@ -243,12 +243,12 @@ with tab3:
         fig_email = go.Figure(go.Bar(
             x=email_grp.values, y=email_grp.index, orientation="h",
             marker=dict(color=email_grp.values,
-                        colorscale=[[0,"#6C63FF"],[1,"#FF4B6E"]]),
+                        colorscale=[[0,"#87ACC3"],[1,"#E88F86"]]),
             hovertemplate="%{y}: %{x} fraud cases<extra></extra>",
         ))
         fig_email.update_layout(
-            paper_bgcolor="#0E1117", plot_bgcolor="#1A1D27",
-            font=dict(color="#FAFAFA"), height=320,
+            paper_bgcolor="#101C24", plot_bgcolor="#192932",
+            font=dict(color="#F2F6F6"), height=320,
             margin=dict(l=40,r=30,t=30,b=30),
             yaxis=dict(autorange="reversed"),
         )
@@ -273,7 +273,7 @@ with tab4:
         st.dataframe(
             top_corr.reset_index().rename(
                 columns={"index":"Feature","isFraud":"Correlation |r|"}
-            ).style.bar(subset=["Correlation |r|"], color="#6C63FF")
+            ).style.bar(subset=["Correlation |r|"], color="#87ACC3")
              .format({"Correlation |r|":"{:.4f}"}),
             use_container_width=True,
         )
@@ -281,12 +281,12 @@ with tab4:
         section_title("Correlation Bar Chart")
         fig_corr = go.Figure(go.Bar(
             x=top_corr.values, y=top_corr.index, orientation="h",
-            marker=dict(color=top_corr.values, colorscale=[[0,"#6C63FF"],[1,"#FF4B6E"]]),
+            marker=dict(color=top_corr.values, colorscale=[[0,"#87ACC3"],[1,"#E88F86"]]),
             hovertemplate="<b>%{y}</b><br>|r| = %{x:.4f}<extra></extra>",
         ))
         fig_corr.update_layout(
-            paper_bgcolor="#0E1117", plot_bgcolor="#1A1D27",
-            font=dict(color="#FAFAFA"), height=320,
+            paper_bgcolor="#101C24", plot_bgcolor="#192932",
+            font=dict(color="#F2F6F6"), height=320,
             margin=dict(l=40,r=30,t=30,b=30),
             yaxis=dict(autorange="reversed"),
         )
@@ -309,13 +309,13 @@ with tab5:
         df.sample(min(1000, len(df)), random_state=42),
         dimensions=[c for c in scatter_cols if c != "isFraud"],
         color=df.sample(min(1000, len(df)), random_state=42)["isFraud"].astype(str),
-        color_discrete_map={"0":"#6C63FF","1":"#FF4B6E"},
+        color_discrete_map={"0":"#87ACC3","1":"#E88F86"},
         labels={c:c for c in scatter_cols},
         title="Scatter Matrix — Top Correlated Features",
     )
     fig_scatter.update_traces(marker=dict(size=3, opacity=0.6))
     fig_scatter.update_layout(
-        paper_bgcolor="#0E1117", font=dict(color="#FAFAFA"),
+        paper_bgcolor="#101C24", font=dict(color="#F2F6F6"),
         height=550, margin=dict(l=40,r=30,t=60,b=40),
     )
     st.plotly_chart(fig_scatter, use_container_width=True)
@@ -331,18 +331,18 @@ with tab5:
     fig_bucket = make_subplots(specs=[[{"secondary_y":True}]])
     fig_bucket.add_trace(go.Bar(
         x=bucket_grp["Bucket"], y=bucket_grp["Fraud Rate"],
-        name="Fraud Rate", marker_color="#FF4B6E",
+        name="Fraud Rate", marker_color="#E88F86",
         hovertemplate="%{x}: %{y:.2%}<extra></extra>",
     ), secondary_y=False)
     fig_bucket.add_trace(go.Scatter(
         x=bucket_grp["Bucket"], y=bucket_grp["Count"],
         name="Count", mode="lines+markers",
-        line=dict(color="#00D4AA", width=2),
+        line=dict(color="#90C9B3", width=2),
         marker=dict(size=6),
     ), secondary_y=True)
     fig_bucket.update_layout(
-        paper_bgcolor="#0E1117", plot_bgcolor="#1A1D27",
-        font=dict(color="#FAFAFA"), margin=dict(l=40,r=60,t=40,b=40),
+        paper_bgcolor="#101C24", plot_bgcolor="#192932",
+        font=dict(color="#F2F6F6"), margin=dict(l=40,r=60,t=40,b=40),
         title="Fraud Rate & Volume by Amount Bucket",
         legend=dict(orientation="h", y=1.08),
     )

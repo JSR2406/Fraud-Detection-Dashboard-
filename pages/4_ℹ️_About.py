@@ -13,7 +13,7 @@ st.markdown("""
 <div class="hero">
   <h1>ℹ️ About This Project</h1>
   <p>An end-to-end machine learning dashboard for financial transaction fraud detection,
-     built on the <strong style="color:#00D4AA;">IEEE-CIS Fraud Detection</strong> dataset
+     built on the <strong style="color:#90C9B3;">IEEE-CIS Fraud Detection</strong> dataset
      from Kaggle and powered by the <code>fraud_ml</code> platform modules for explicit
      ingestion, validation, chronological evaluation, threshold selection, and trusted
      inference. Interactive visualisations are exploratory; performance figures are only
@@ -27,31 +27,31 @@ col1, col2 = st.columns(2)
 with col1:
     st.markdown("""
     <div class="card">
-      <h4 style="color:#00D4AA;margin-top:0;">👤 Developer</h4>
+      <h4 style="color:#90C9B3;margin-top:0;">👤 Developer</h4>
       <div style="display:flex;align-items:center;gap:1rem;margin-bottom:1rem;">
         <div style="width:60px;height:60px;border-radius:50%;
-                    background:linear-gradient(135deg,#6C63FF,#00D4AA);
+                    background:linear-gradient(135deg,#87ACC3,#90C9B3);
                     display:flex;align-items:center;justify-content:center;
                     font-size:1.8rem;flex-shrink:0;">J</div>
         <div>
           <p style="margin:0;font-size:1.1rem;font-weight:700;">Janmejay Singh Rathore</p>
-          <p style="margin:0;color:#8B8FA8;font-size:0.88rem;">Machine Learning Engineer</p>
+          <p style="margin:0;color:#ACBFC8;font-size:0.88rem;">Machine Learning Engineer</p>
         </div>
       </div>
       <div style="display:flex;flex-direction:column;gap:0.5rem;">
         <div style="display:flex;align-items:center;gap:0.6rem;font-size:0.9rem;">
           <span>📧</span>
-          <a href="mailto:janmejaysingh2406@gmail.com" style="color:#6C63FF;">
+          <a href="mailto:janmejaysingh2406@gmail.com" style="color:#87ACC3;">
             janmejaysingh2406@gmail.com</a>
         </div>
         <div style="display:flex;align-items:center;gap:0.6rem;font-size:0.9rem;">
           <span>🐙</span>
-          <a href="https://github.com/JSR2406" target="_blank" style="color:#6C63FF;">
+          <a href="https://github.com/JSR2406" target="_blank" style="color:#87ACC3;">
             github.com/JSR2406</a>
         </div>
         <div style="display:flex;align-items:center;gap:0.6rem;font-size:0.9rem;">
           <span>🌐</span>
-          <a href="https://fraudexplainableai.streamlit.app/" target="_blank" style="color:#6C63FF;">
+          <a href="https://fraudexplainableai.streamlit.app/" target="_blank" style="color:#87ACC3;">
             Live Demo on Streamlit Cloud</a>
         </div>
       </div>
@@ -60,26 +60,26 @@ with col1:
 
     st.markdown("""
     <div class="card">
-      <h4 style="color:#00D4AA;margin-top:0;">🗂️ Dataset</h4>
-      <table width="100%" style="color:#FAFAFA;font-size:0.88rem;border-collapse:collapse;">
+      <h4 style="color:#90C9B3;margin-top:0;">🗂️ Dataset</h4>
+      <table width="100%" style="color:#F2F6F6;font-size:0.88rem;border-collapse:collapse;">
         <tr style="border-bottom:1px solid rgba(255,255,255,0.07);">
-          <td style="padding:0.4rem 0;color:#8B8FA8;">Source</td>
+          <td style="padding:0.4rem 0;color:#ACBFC8;">Source</td>
           <td>Kaggle — IEEE-CIS Fraud Detection</td>
         </tr>
         <tr style="border-bottom:1px solid rgba(255,255,255,0.07);">
-          <td style="padding:0.4rem 0;color:#8B8FA8;">Transactions</td>
+          <td style="padding:0.4rem 0;color:#ACBFC8;">Transactions</td>
           <td>590,540 rows × 394 columns</td>
         </tr>
         <tr style="border-bottom:1px solid rgba(255,255,255,0.07);">
-          <td style="padding:0.4rem 0;color:#8B8FA8;">Identity</td>
+          <td style="padding:0.4rem 0;color:#ACBFC8;">Identity</td>
           <td>144,233 rows × 41 columns</td>
         </tr>
         <tr style="border-bottom:1px solid rgba(255,255,255,0.07);">
-          <td style="padding:0.4rem 0;color:#8B8FA8;">Target</td>
+          <td style="padding:0.4rem 0;color:#ACBFC8;">Target</td>
           <td><code>isFraud</code> — binary (~3.5% positive)</td>
         </tr>
         <tr>
-          <td style="padding:0.4rem 0;color:#8B8FA8;">Data mode</td>
+          <td style="padding:0.4rem 0;color:#ACBFC8;">Data mode</td>
           <td>Explicit: <code>real</code> or <code>demo</code> via FRAUD_DATA_MODE. Demo = synthetic smoke-test data, never a real result.</td>
         </tr>
       </table>
@@ -89,12 +89,12 @@ with col1:
 with col2:
     st.markdown("""
     <div class="card">
-      <h4 style="color:#00D4AA;margin-top:0;">🤖 Model Candidates</h4>
-      <table width="100%" style="color:#FAFAFA;font-size:0.88rem;border-collapse:collapse;">
+      <h4 style="color:#90C9B3;margin-top:0;">🤖 Model Candidates</h4>
+      <table width="100%" style="color:#F2F6F6;font-size:0.88rem;border-collapse:collapse;">
         <thead>
           <tr style="border-bottom:1px solid rgba(255,255,255,0.1);">
-            <th style="padding:0.4rem 0;text-align:left;color:#8B8FA8;">Candidate</th>
-            <th style="text-align:left;color:#8B8FA8;">Role</th>
+            <th style="padding:0.4rem 0;text-align:left;color:#ACBFC8;">Candidate</th>
+            <th style="text-align:left;color:#ACBFC8;">Role</th>
           </tr>
         </thead>
         <tbody>
@@ -112,7 +112,7 @@ with col2:
           </tr>
         </tbody>
       </table>
-      <p style="color:#8B8FA8;font-size:0.78rem;margin-top:0.75rem;">
+      <p style="color:#ACBFC8;font-size:0.78rem;margin-top:0.75rem;">
         Selection is made on <strong>validation average precision</strong>; final test metrics
         are reported once after selection. No fixed AUC values are claimed here — see the
         🤖 Model Training page after running training on your configured data.
@@ -122,7 +122,7 @@ with col2:
 
     st.markdown("""
     <div class="card">
-      <h4 style="color:#00D4AA;margin-top:0;">🛠️ Tech Stack</h4>
+      <h4 style="color:#90C9B3;margin-top:0;">🛠️ Tech Stack</h4>
     """, unsafe_allow_html=True)
     techs = [
         ("Python 3.11", "🐍"), ("Streamlit", "🎈"), ("LightGBM", "⚡"),
@@ -134,8 +134,8 @@ with col2:
 
     st.markdown("""
     <div class="card card-accent">
-      <h4 style="color:#6C63FF;margin-top:0;">📈 Evaluation &amp; Configuration</h4>
-      <ul style="color:#8B8FA8;font-size:0.88rem;padding-left:1.2rem;line-height:1.7;margin:0;">
+      <h4 style="color:#87ACC3;margin-top:0;">📈 Evaluation &amp; Configuration</h4>
+      <ul style="color:#ACBFC8;font-size:0.88rem;padding-left:1.2rem;line-height:1.7;margin:0;">
         <li><code>fraud_ml.data.ingestion</code> — explicit real/demo loading; no silent fallback.</li>
         <li><code>fraud_ml.data.validation</code> — schema and quality checks.</li>
         <li><code>fraud_ml.data.splitting</code> — chronological train/validation/test split.</li>
@@ -155,36 +155,36 @@ section_title("🗓️ Project Timeline")
 st.markdown("""
 <div class="card">
 <div style="display:flex;flex-direction:column;gap:0;position:relative;padding-left:2rem;">
-  <div style="position:absolute;left:0.65rem;top:0;bottom:0;width:2px;background:rgba(108,99,255,0.25);"></div>
+  <div style="position:absolute;left:0.65rem;top:0;bottom:0;width:2px;background:rgba(135,172,195,0.25);"></div>
   <div style="position:relative;padding-bottom:1.25rem;">
-    <div style="position:absolute;left:-1.6rem;top:3px;width:12px;height:12px;border-radius:50%;background:#6C63FF;"></div>
-    <p style="margin:0;font-size:0.78rem;color:#8B8FA8;">Phase 1</p>
+    <div style="position:absolute;left:-1.6rem;top:3px;width:12px;height:12px;border-radius:50%;background:#87ACC3;"></div>
+    <p style="margin:0;font-size:0.78rem;color:#ACBFC8;">Phase 1</p>
     <p style="margin:0;font-weight:600;">📥 Data Ingestion & EDA</p>
-    <p style="margin:0;font-size:0.88rem;color:#8B8FA8;">Explicit real/demo ingestion with validation and quality reports.</p>
+    <p style="margin:0;font-size:0.88rem;color:#ACBFC8;">Explicit real/demo ingestion with validation and quality reports.</p>
   </div>
   <div style="position:relative;padding-bottom:1.25rem;">
-    <div style="position:absolute;left:-1.6rem;top:3px;width:12px;height:12px;border-radius:50%;background:#00D4AA;"></div>
-    <p style="margin:0;font-size:0.78rem;color:#8B8FA8;">Phase 2</p>
+    <div style="position:absolute;left:-1.6rem;top:3px;width:12px;height:12px;border-radius:50%;background:#90C9B3;"></div>
+    <p style="margin:0;font-size:0.78rem;color:#ACBFC8;">Phase 2</p>
     <p style="margin:0;font-weight:600;">⚙️ Feature Engineering & Preprocessing</p>
-    <p style="margin:0;font-size:0.88rem;color:#8B8FA8;">Time-based features, log-transforms, categorical encoding pipeline.</p>
+    <p style="margin:0;font-size:0.88rem;color:#ACBFC8;">Time-based features, log-transforms, categorical encoding pipeline.</p>
   </div>
   <div style="position:relative;padding-bottom:1.25rem;">
-    <div style="position:absolute;left:-1.6rem;top:3px;width:12px;height:12px;border-radius:50%;background:#FFC107;"></div>
-    <p style="margin:0;font-size:0.78rem;color:#8B8FA8;">Phase 3</p>
+    <div style="position:absolute;left:-1.6rem;top:3px;width:12px;height:12px;border-radius:50%;background:#EFBA79;"></div>
+    <p style="margin:0;font-size:0.78rem;color:#ACBFC8;">Phase 3</p>
     <p style="margin:0;font-weight:600;">🤖 Model Training & Comparison</p>
-    <p style="margin:0;font-size:0.88rem;color:#8B8FA8;">Chronological evaluation, validation-based threshold selection, persisted candidate artifact.</p>
+    <p style="margin:0;font-size:0.88rem;color:#ACBFC8;">Chronological evaluation, validation-based threshold selection, persisted candidate artifact.</p>
   </div>
   <div style="position:relative;padding-bottom:1.25rem;">
-    <div style="position:absolute;left:-1.6rem;top:3px;width:12px;height:12px;border-radius:50%;background:#FF4B6E;"></div>
-    <p style="margin:0;font-size:0.78rem;color:#8B8FA8;">Phase 4</p>
+    <div style="position:absolute;left:-1.6rem;top:3px;width:12px;height:12px;border-radius:50%;background:#E88F86;"></div>
+    <p style="margin:0;font-size:0.78rem;color:#ACBFC8;">Phase 4</p>
     <p style="margin:0;font-weight:600;">🔮 Live Prediction Interface</p>
-    <p style="margin:0;font-size:0.88rem;color:#8B8FA8;">Strict-schema trusted-artifact scoring, optional FastAPI endpoint, batch CSV scoring, non-causal explanations.</p>
+    <p style="margin:0;font-size:0.88rem;color:#ACBFC8;">Strict-schema trusted-artifact scoring, optional FastAPI endpoint, batch CSV scoring, non-causal explanations.</p>
   </div>
   <div style="position:relative;">
-    <div style="position:absolute;left:-1.6rem;top:3px;width:12px;height:12px;border-radius:50%;background:linear-gradient(135deg,#6C63FF,#00D4AA);"></div>
-    <p style="margin:0;font-size:0.78rem;color:#8B8FA8;">Phase 5</p>
+    <div style="position:absolute;left:-1.6rem;top:3px;width:12px;height:12px;border-radius:50%;background:linear-gradient(135deg,#87ACC3,#90C9B3);"></div>
+    <p style="margin:0;font-size:0.78rem;color:#ACBFC8;">Phase 5</p>
     <p style="margin:0;font-weight:600;">🚀 Deployed on Streamlit Cloud</p>
-    <p style="margin:0;font-size:0.88rem;color:#8B8FA8;">Public demo at <a href="https://fraudexplainableai.streamlit.app/" style="color:#6C63FF;">fraudexplainableai.streamlit.app</a> · fraud_ml platform integration.</p>
+    <p style="margin:0;font-size:0.88rem;color:#ACBFC8;">Public demo at <a href="https://fraudexplainableai.streamlit.app/" style="color:#87ACC3;">fraudexplainableai.streamlit.app</a> · fraud_ml platform integration.</p>
   </div>
 </div>
 </div>

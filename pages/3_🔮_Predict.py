@@ -166,12 +166,12 @@ def _render_explanation(predictor: FraudPredictor | None, row: dict, result: dic
             names = [str(item.get("feature", "")) for item in importance]
             values = [float(item.get("mean_abs_shap", 0.0)) for item in importance]
             fig = go.Figure(go.Bar(
-                x=values, y=names, orientation="h", marker_color="#6C63FF",
+                x=values, y=names, orientation="h", marker_color="#87ACC3",
                 hovertemplate="<b>%{y}</b><br>mean |SHAP|: %{x:.4f}<extra></extra>",
             ))
             fig.update_layout(
-                paper_bgcolor="#0E1117", plot_bgcolor="#1A1D27",
-                font=dict(color="#FAFAFA"), height=280,
+                paper_bgcolor="#101C24", plot_bgcolor="#192932",
+                font=dict(color="#F2F6F6"), height=280,
                 margin=dict(l=10, r=10, t=10, b=10), yaxis=dict(autorange="reversed"),
             )
             st.plotly_chart(fig, use_container_width=True)
@@ -224,7 +224,7 @@ def _record_prediction(result: dict, source: str, amount: float) -> None:
 st.markdown("""
 <div class="hero">
   <h1>🔮 Advisory Transaction Scoring</h1>
-  <p>Enter transaction details to get an instant <strong style="color:#FF4B6E;">model score</strong>,
+  <p>Enter transaction details to get an instant <strong style="color:#E88F86;">model score</strong>,
      risk level, decision, and model version from the trusted model artifact (no transaction authorization).</p>
 </div>
 """, unsafe_allow_html=True)
@@ -372,7 +372,7 @@ if submitted:
     risk = str(result.get("risk_level", "LOW")).upper()
     decision = str(result.get("decision", "BELOW_THRESHOLD")).upper()
     version = str(result.get("model_version", "unknown"))
-    risk_color = {"HIGH": "#FF4B6E", "MEDIUM": "#FFC107"}.get(risk, "#00D4AA")
+    risk_color = {"HIGH": "#E88F86", "MEDIUM": "#EFBA79"}.get(risk, "#90C9B3")
     risk_label = {"HIGH": "🚨 HIGH RISK", "MEDIUM": "⚠️ MEDIUM RISK"}.get(risk, "✅ LOW RISK")
     flagged = decision == "REVIEW"
 
@@ -383,12 +383,12 @@ if submitted:
     with res_col1:
         box_class = "fraud-box" if flagged else "safe-box"
         label_txt = "🚨 REVIEW" if flagged else "Below threshold"
-        label_col = "#FF4B6E" if flagged else "#6C63FF"
+        label_col = "#E88F86" if flagged else "#87ACC3"
         st.markdown(f"""
         <div class="{box_class}">
           <p class="prob-label" style="color:{label_col};">{label_txt}</p>
           <p style="color:{label_col};font-size:2.2rem;font-weight:800;margin:0.25rem 0;">{score:.1f}%</p>
-          <p style="color:#8B8FA8;margin:0;">Model score (not a finding)</p>
+          <p style="color:#ACBFC8;margin:0;">Model score (not a finding)</p>
           <div style="margin-top:0.75rem;">
             <span class="badge" style="background:rgba(0,0,0,0.3);border-color:{risk_color};color:{risk_color};">
               {risk_label}
@@ -401,23 +401,23 @@ if submitted:
         gauge = go.Figure(go.Indicator(
             mode="gauge+number",
             value=score,
-            title={"text": "Fraud Score", "font": {"color": "#FAFAFA", "size": 14}},
-            number={"suffix": "%", "font": {"color": "#FAFAFA", "size": 36}},
+            title={"text": "Fraud Score", "font": {"color": "#F2F6F6", "size": 14}},
+            number={"suffix": "%", "font": {"color": "#F2F6F6", "size": 36}},
             gauge={
-                "axis": {"range": [0, 100], "tickcolor": "#FAFAFA"},
+                "axis": {"range": [0, 100], "tickcolor": "#F2F6F6"},
                 "bar": {"color": risk_color},
-                "bgcolor": "#1A1D27",
+                "bgcolor": "#192932",
                 "steps": [
-                    {"range": [0, 30], "color": "rgba(0,212,170,0.15)"},
+                    {"range": [0, 30], "color": "rgba(144,201,179,0.15)"},
                     {"range": [30, 70], "color": "rgba(255,193,7,0.15)"},
-                    {"range": [70, 100], "color": "rgba(255,75,110,0.15)"},
+                    {"range": [70, 100], "color": "rgba(232,143,134,0.15)"},
                 ],
-                "threshold": {"line": {"color": "#FF4B6E", "width": 3},
+                "threshold": {"line": {"color": "#E88F86", "width": 3},
                               "value": float(result["threshold"]) * 100},
             },
         ))
         gauge.update_layout(
-            paper_bgcolor="#0E1117", font_color="#FAFAFA",
+            paper_bgcolor="#101C24", font_color="#F2F6F6",
             height=260, margin=dict(l=20, r=20, t=50, b=20),
         )
         st.plotly_chart(gauge, use_container_width=True)
@@ -425,7 +425,7 @@ if submitted:
     with res_col3:
         st.markdown("""
         <div class="card card-accent">
-          <h4 style="color:#00D4AA;margin-top:0;">🧾 Scoring Metadata</h4>
+          <h4 style="color:#90C9B3;margin-top:0;">🧾 Scoring Metadata</h4>
         """, unsafe_allow_html=True)
         st.markdown(f"- **Model score:** {score:.2f}%")
         st.markdown(f"- **Risk level:** {risk}")
