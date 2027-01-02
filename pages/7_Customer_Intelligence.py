@@ -1,11 +1,13 @@
-﻿"""Customer intelligence: aggregate profiles and local trusted model inference."""
+"""Customer intelligence: aggregate profiles and local trusted model inference."""
 from pathlib import Path
 import json
 import numpy as np
 import pandas as pd
 import streamlit as st
+from src.styles import inject_global_css, footer
 
-st.set_page_config(page_title="Customer Intelligence",layout="wide")
+st.set_page_config(page_title="Customer Intelligence | FraudShield",layout="wide")
+inject_global_css()
 st.title("Customer Intelligence")
 st.caption("UCI Online Retail | Log-RFM K-means | Separate from fraud prediction")
 root=Path(__file__).resolve().parents[1]/"fraud_ml"
@@ -25,3 +27,5 @@ if submitted:
     result=int(np.argmin(np.sum((np.array(report["centers"])-z)**2,axis=1)))
     st.success(f"Assigned segment: {result}")
     st.caption("Exploratory customer segmentation, not a fraud risk score.")
+
+footer()

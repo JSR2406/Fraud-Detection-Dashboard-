@@ -10,13 +10,13 @@ import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 
 PALETTE = {
-    "fraud":   "#FF4B6E",
-    "legit":   "#6C63FF",
-    "accent":  "#00D4AA",
-    "warn":    "#FFC107",
-    "bg":      "#0E1117",
-    "surface": "#1A1D27",
-    "text":    "#FAFAFA",
+    "fraud":   "#E88F86",
+    "legit":   "#87ACC3",
+    "accent":  "#90C9B3",
+    "warn":    "#EFBA79",
+    "bg":      "#101C24",
+    "surface": "#192932",
+    "text":    "#F2F6F6",
 }
 
 _LAYOUT = dict(
@@ -76,7 +76,7 @@ def hourly_fraud_rate(df: pd.DataFrame) -> go.Figure:
     grp = df2.groupby("hour")["isFraud"].mean().reset_index()
     grp.columns = ["Hour", "Fraud Rate"]
     fig = px.bar(grp, x="Hour", y="Fraud Rate", color="Fraud Rate",
-                 color_continuous_scale=["#6C63FF", "#FFC107", "#FF4B6E"],
+                 color_continuous_scale=["#87ACC3", "#EFBA79", "#E88F86"],
                  title="Hourly Fraud Rate",
                  hover_data={"Fraud Rate": ":.2%"})
     fig.update_layout(**_LAYOUT)
@@ -299,7 +299,7 @@ def fraud_by_relative_time(df: pd.DataFrame, bin_days: int = 1) -> go.Figure:
     ), secondary_y=False)
     fig.add_trace(go.Bar(
         x=grp["relative_day"], y=grp["count"], name="Transactions",
-        marker_color=f"rgba(108,99,255,0.35)",
+        marker_color=f"rgba(135,172,195,0.35)",
         hovertemplate="Relative day %{x}<br>Transactions: %{y:,}<extra></extra>",
     ), secondary_y=True)
     fig.update_layout(

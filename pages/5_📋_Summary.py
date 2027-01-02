@@ -31,7 +31,7 @@ if is_demo_source(SOURCE_LABEL):
 
 
 def hex_to_rgba(hex_color: str, alpha: float = 0.08) -> str:
-    """Convert a hex color such as '#6C63FF' to an rgba CSS string."""
+    """Convert a hex color such as '#87ACC3' to an rgba CSS string."""
     hex_color = hex_color.lstrip("#")
     if len(hex_color) == 3:
         hex_color = "".join(ch * 2 for ch in hex_color)
@@ -46,9 +46,9 @@ st.markdown("""
 <div class="hero">
   <h1>📋 Project Summary</h1>
   <p class="hero-sub">
-    A consolidated view of the <strong style="color:#6C63FF;">dataset</strong>,
-    <strong style="color:#00D4AA;">model performance</strong>, and
-    <strong style="color:#FFC107;">prediction activity</strong> — everything in one place.
+    A consolidated view of the <strong style="color:#87ACC3;">dataset</strong>,
+    <strong style="color:#90C9B3;">model performance</strong>, and
+    <strong style="color:#EFBA79;">prediction activity</strong> — everything in one place.
   </p>
   <div class="stat-row" style="margin-top:1.2rem;">
     <span class="stat-pill">🗃️ Dataset Snapshot</span>
@@ -97,20 +97,20 @@ with col_do:
         labels=["Legitimate", "Fraud"],
         values=[dist["Legitimate"], dist["Fraud"]],
         hole=0.62,
-        marker_colors=["#6C63FF", "#FF4B6E"],
+        marker_colors=["#87ACC3", "#E88F86"],
         textinfo="label+percent",
         textfont_size=13,
         hovertemplate="<b>%{label}</b><br>Count: %{value:,}<br>%{percent}<extra></extra>",
     ))
     fig_do.update_layout(
-        paper_bgcolor="#0E1117", plot_bgcolor="#0E1117",
-        font_color="#FAFAFA",
-        title=dict(text="Class Distribution", font=dict(size=15, color="#6C63FF")),
+        paper_bgcolor="#101C24", plot_bgcolor="#101C24",
+        font_color="#F2F6F6",
+        title=dict(text="Class Distribution", font=dict(size=15, color="#87ACC3")),
         height=300, margin=dict(l=10, r=10, t=50, b=10),
         legend=dict(orientation="h", yanchor="bottom", y=-0.1),
         annotations=[dict(
             text=f"<b>{fraud_rate:.1f}%</b><br>Fraud", x=0.5, y=0.5,
-            font_size=16, font_color="#FF4B6E", showarrow=False,
+            font_size=16, font_color="#E88F86", showarrow=False,
         )],
     )
     st.plotly_chart(fig_do, use_container_width=True)
@@ -122,7 +122,7 @@ with col_rb:
 
     bands = ["Low ≤$100", "Mid $100–500", "High >$500"]
     vals  = [low_risk, mid_risk, high_risk]
-    cols  = ["#00D4AA", "#FFC107", "#FF4B6E"]
+    cols  = ["#90C9B3", "#EFBA79", "#E88F86"]
 
     fig_rb = go.Figure(go.Bar(
         x=bands, y=vals,
@@ -132,9 +132,9 @@ with col_rb:
         hovertemplate="<b>%{x}</b><br>Fraud rate: %{y:.2f}%<extra></extra>",
     ))
     fig_rb.update_layout(
-        paper_bgcolor="#0E1117", plot_bgcolor="#1A1D27",
-        font_color="#FAFAFA",
-        title=dict(text="Fraud Rate by Amount Band", font=dict(size=15, color="#FFC107")),
+        paper_bgcolor="#101C24", plot_bgcolor="#192932",
+        font_color="#F2F6F6",
+        title=dict(text="Fraud Rate by Amount Band", font=dict(size=15, color="#EFBA79")),
         yaxis=dict(title="Fraud %", gridcolor="rgba(255,255,255,0.05)"),
         height=300, margin=dict(l=10, r=10, t=50, b=10),
         showlegend=False,
@@ -150,14 +150,14 @@ with ins1:
         ctab["Fraud Rate %"] = (ctab["Fraud Rate"] * 100).round(2)
         fig_ct = go.Figure(go.Bar(
             x=ctab["Card Type"], y=ctab["Fraud Rate %"],
-            marker_color="#6C63FF",
+            marker_color="#87ACC3",
             text=[f"{v:.1f}%" for v in ctab["Fraud Rate %"]],
             textposition="outside",
         ))
         fig_ct.update_layout(
-            paper_bgcolor="#0E1117", plot_bgcolor="#1A1D27",
-            font_color="#FAFAFA",
-            title=dict(text="Fraud Rate by Card Type", font=dict(size=14, color="#6C63FF")),
+            paper_bgcolor="#101C24", plot_bgcolor="#192932",
+            font_color="#F2F6F6",
+            title=dict(text="Fraud Rate by Card Type", font=dict(size=14, color="#87ACC3")),
             yaxis=dict(gridcolor="rgba(255,255,255,0.05)"),
             height=260, margin=dict(l=10, r=10, t=50, b=10),
         )
@@ -169,14 +169,14 @@ with ins2:
         dtab.columns = ["Device", "Count", "Rate"]
         fig_dt = go.Figure(go.Bar(
             x=dtab["Device"], y=(dtab["Rate"] * 100).round(2),
-            marker_color="#00D4AA",
+            marker_color="#90C9B3",
             text=[f"{v*100:.1f}%" for v in dtab["Rate"]],
             textposition="outside",
         ))
         fig_dt.update_layout(
-            paper_bgcolor="#0E1117", plot_bgcolor="#1A1D27",
-            font_color="#FAFAFA",
-            title=dict(text="Fraud Rate by Device", font=dict(size=14, color="#00D4AA")),
+            paper_bgcolor="#101C24", plot_bgcolor="#192932",
+            font_color="#F2F6F6",
+            title=dict(text="Fraud Rate by Device", font=dict(size=14, color="#90C9B3")),
             yaxis=dict(gridcolor="rgba(255,255,255,0.05)"),
             height=260, margin=dict(l=10, r=10, t=50, b=10),
         )
@@ -255,13 +255,13 @@ else:
     best_ap = _number_or_none(lb_df.iloc[0]["Avg Precision"]) or 0.0
 
     st.markdown(f"""
-    <div class="card" style="border-left:4px solid #00D4AA;display:flex;align-items:center;gap:1.5rem;margin-bottom:1rem;">
+    <div class="card" style="border-left:4px solid #90C9B3;display:flex;align-items:center;gap:1.5rem;margin-bottom:1rem;">
       <div style="font-size:2.5rem;">🥇</div>
       <div>
-        <h3 style="margin:0;color:#00D4AA;">{best_name}</h3>
-        <p style="margin:0;color:#8B8FA8;">Selected on validation average precision.
+        <h3 style="margin:0;color:#90C9B3;">{best_name}</h3>
+        <p style="margin:0;color:#ACBFC8;">Selected on validation average precision.
           Final-test average precision:
-          <strong style="color:#FAFAFA;">{best_ap:.4f}</strong> if a persisted report is available.
+          <strong style="color:#F2F6F6;">{best_ap:.4f}</strong> if a persisted report is available.
         </p>
       </div>
     </div>
@@ -279,7 +279,7 @@ else:
     if len(radar_df) >= 2:
         categories = metrics_keys + [metrics_keys[0]]
         fig_rad = go.Figure()
-        colors_rad = ["#6C63FF", "#00D4AA", "#FF4B6E", "#FFC107"]
+        colors_rad = ["#87ACC3", "#90C9B3", "#E88F86", "#EFBA79"]
         for i, (_, row) in enumerate(radar_df.iterrows()):
             vals = [float(row[k]) for k in metrics_keys]
             fig_rad.add_trace(go.Scatterpolar(
@@ -288,11 +288,11 @@ else:
                 fillcolor=hex_to_rgba(colors_rad[i % len(colors_rad)], 0.08),
             ))
         fig_rad.update_layout(
-            polar=dict(bgcolor="#1A1D27",
+            polar=dict(bgcolor="#192932",
                        radialaxis=dict(visible=True, range=[0.0, 1.0], gridcolor="rgba(255,255,255,0.07)"),
                        angularaxis=dict(gridcolor="rgba(255,255,255,0.07)")),
-            paper_bgcolor="#0E1117", font_color="#FAFAFA",
-            title=dict(text="Model Performance Radar", font=dict(size=15, color="#6C63FF")),
+            paper_bgcolor="#101C24", font_color="#F2F6F6",
+            title=dict(text="Model Performance Radar", font=dict(size=15, color="#87ACC3")),
             height=380, margin=dict(l=40, r=40, t=60, b=20),
             legend=dict(orientation="h", yanchor="bottom", y=-0.15), showlegend=True,
         )
@@ -339,7 +339,7 @@ else:
 
     # Verdict pie
     v_counts = hist_df["Verdict"].astype(str).value_counts()
-    pie_colors = ["#FF4B6E" if "FRAUD" in label or "REVIEW" in label else "#00D4AA"
+    pie_colors = ["#E88F86" if "FRAUD" in label or "REVIEW" in label else "#90C9B3"
                   for label in v_counts.index]
     fig_vp = go.Figure(go.Pie(
         labels=v_counts.index.tolist(),
@@ -349,8 +349,8 @@ else:
         textinfo="label+percent",
     ))
     fig_vp.update_layout(
-        paper_bgcolor="#0E1117", font_color="#FAFAFA",
-        title=dict(text="Prediction Verdicts", font=dict(size=14, color="#6C63FF")),
+        paper_bgcolor="#101C24", font_color="#F2F6F6",
+        title=dict(text="Prediction Verdicts", font=dict(size=14, color="#87ACC3")),
         height=260, margin=dict(l=10, r=10, t=50, b=10),
     )
     col_vp, col_ht = st.columns([1, 2])
@@ -360,15 +360,15 @@ else:
         # Score histogram
         fig_sh = go.Figure(go.Histogram(
             x=scores.dropna().tolist(), nbinsx=10,
-            marker_color="#6C63FF",
+            marker_color="#87ACC3",
             hovertemplate="Score %{x:.0f}%: %{y} predictions<extra></extra>",
         ))
         fig_sh.add_vline(x=settings.decision_threshold * 100, line_dash="dash",
-                         line_color="#FF4B6E", annotation_text="Decision threshold")
+                         line_color="#E88F86", annotation_text="Decision threshold")
         fig_sh.update_layout(
-            paper_bgcolor="#0E1117", plot_bgcolor="#1A1D27",
-            font_color="#FAFAFA",
-            title=dict(text="Fraud Score Distribution", font=dict(size=14, color="#FFC107")),
+            paper_bgcolor="#101C24", plot_bgcolor="#192932",
+            font_color="#F2F6F6",
+            title=dict(text="Fraud Score Distribution", font=dict(size=14, color="#EFBA79")),
             xaxis_title="Fraud Score (%)", yaxis_title="Count",
             yaxis=dict(gridcolor="rgba(255,255,255,0.05)"),
             height=260, margin=dict(l=10, r=10, t=50, b=10),
@@ -387,8 +387,8 @@ f1, f2, f3 = st.columns(3)
 with f1:
     st.markdown(f"""
     <div class="card card-accent">
-      <h4 style="color:#6C63FF;margin-top:0;">📊 Dataset Snapshot</h4>
-      <ul style="color:#8B8FA8;font-size:0.88rem;padding-left:1.2rem;line-height:1.8;">
+      <h4 style="color:#87ACC3;margin-top:0;">📊 Dataset Snapshot</h4>
+      <ul style="color:#ACBFC8;font-size:0.88rem;padding-left:1.2rem;line-height:1.8;">
         <li>Loaded source: <strong>{SOURCE_LABEL}</strong></li>
         <li>Observed fraud rate in this dataset: <strong>{fraud_rate:.2f}%</strong></li>
         <li>Night-time fraud rate (relative hour): <strong>{night_fraud:.1f}%</strong></li>
@@ -400,9 +400,9 @@ with f1:
 
 with f2:
     st.markdown("""
-    <div class="card card-accent" style="border-left-color:#00D4AA;">
-      <h4 style="color:#00D4AA;margin-top:0;">🤖 Model Insights</h4>
-      <ul style="color:#8B8FA8;font-size:0.88rem;padding-left:1.2rem;line-height:1.8;">
+    <div class="card card-accent" style="border-left-color:#90C9B3;">
+      <h4 style="color:#90C9B3;margin-top:0;">🤖 Model Insights</h4>
+      <ul style="color:#ACBFC8;font-size:0.88rem;padding-left:1.2rem;line-height:1.8;">
         <li>No fixed winner is asserted: the champion is selected on validation average precision.</li>
         <li>Final test metrics are reported only after that selection.</li>
         <li>Operating thresholds come from the validation partition via fraud_ml.models.threshold.</li>
@@ -413,9 +413,9 @@ with f2:
 
 with f3:
     st.markdown("""
-    <div class="card card-accent" style="border-left-color:#FFC107;">
-      <h4 style="color:#FFC107;margin-top:0;">🚀 Recommendations</h4>
-      <ul style="color:#8B8FA8;font-size:0.88rem;padding-left:1.2rem;line-height:1.8;">
+    <div class="card card-accent" style="border-left-color:#EFBA79;">
+      <h4 style="color:#EFBA79;margin-top:0;">🚀 Recommendations</h4>
+      <ul style="color:#ACBFC8;font-size:0.88rem;padding-left:1.2rem;line-height:1.8;">
         <li>Configure threshold, split fractions and cost assumptions in fraud_ml.config.</li>
         <li>Validate on licensed real data before any operational decision.</li>
         <li>Monitor drift and re-train on a schedule you define.</li>

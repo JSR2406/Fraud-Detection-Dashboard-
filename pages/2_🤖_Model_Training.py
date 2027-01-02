@@ -214,9 +214,9 @@ with st.sidebar:
 st.markdown("""
 <div class="hero">
   <h1>🤖 Model Training & Comparison</h1>
-  <p>Train <strong style="color:#6C63FF;">LightGBM</strong>,
-     <strong style="color:#00D4AA;">Random Forest</strong>, and
-     <strong style="color:#FF4B6E;">Logistic Regression</strong> through the
+  <p>Train <strong style="color:#87ACC3;">LightGBM</strong>,
+     <strong style="color:#90C9B3;">Random Forest</strong>, and
+     <strong style="color:#E88F86;">Logistic Regression</strong> through the
      <code>fraud_ml</code> platform, then compare validation and held-out test metrics,
      ROC curves, and feature importances side-by-side.</p>
 </div>
@@ -322,8 +322,8 @@ if "train_results" in st.session_state:
 
     st.markdown("""
     <div class="card card-accent">
-      <h4 style="color:#6C63FF;margin-top:0;">🎚️ Threshold strategy &amp; assumptions</h4>
-      <p style="color:#8B8FA8;font-size:0.9rem;margin:0.25rem 0;">
+      <h4 style="color:#87ACC3;margin-top:0;">🎚️ Threshold strategy &amp; assumptions</h4>
+      <p style="color:#ACBFC8;font-size:0.9rem;margin:0.25rem 0;">
         The platform selects each model's operating point on the <strong>validation</strong>
         partition only. Defaults: <code>max_f1</code> strategy,
         <code>min_precision=0.5</code>, review capacity capped at 5% of validation rows,
@@ -443,17 +443,17 @@ if "train_results" in st.session_state:
     best_auc = _number(results[best_name]["metrics"]["roc_auc"]) if best_name else 0.0
     section_title("🏆 Validation-selected candidate")
     champion_note = (
-        f"Validation-selected candidate: <strong style=\"color:#FAFAFA;\">{best_platform}</strong> "
+        f"Validation-selected candidate: <strong style=\"color:#F2F6F6;\">{best_platform}</strong> "
         "(selected on validation average precision). "
         if best_platform else ""
     )
     st.markdown(f"""
-    <div class="card" style="border-left:4px solid #00D4AA;display:flex;align-items:center;gap:2rem;">
+    <div class="card" style="border-left:4px solid #90C9B3;display:flex;align-items:center;gap:2rem;">
       <div style="font-size:3rem;">🥇</div>
       <div>
-        <h3 style="margin:0;color:#00D4AA;">{best_name or '—'}</h3>
-        <p style="margin:0.25rem 0 0;color:#8B8FA8;">
-          Test ROC-AUC: <strong style="color:#FAFAFA;">{best_auc:.4f}</strong> &nbsp;·&nbsp;
+        <h3 style="margin:0;color:#90C9B3;">{best_name or '—'}</h3>
+        <p style="margin:0.25rem 0 0;color:#ACBFC8;">
+          Test ROC-AUC: <strong style="color:#F2F6F6;">{best_auc:.4f}</strong> &nbsp;·&nbsp;
           {champion_note}
           Session-only synthetic evaluation; use the operator CLI to provision a trusted scoring artifact.
         </p>
